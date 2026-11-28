@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>救護紀錄自動審查系統 V3 手機離線版</title>
+<style>
+  :root{
+    --navy:#1B2A4A; --navy-2:#24365E; --ink:#2B3852;
+    --red:#C0392B; --red-soft:#FBEAE8;
+    --paper:#F5F6F8; --card:#FFFFFF; --line:#DDE2EA;
+    --ok:#1E7F4F; --ok-soft:#E6F4EC;
+    --warn:#B7791F; --warn-soft:#FCF3E3;
+    --info:#2D6CDF; --info-soft:#EAF1FF;
+    --muted:#6B7590;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.6}
+  header{background:var(--navy);color:#fff;padding:18px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .badge{width:48px;height:48px;border-radius:9px;background:var(--red);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+  header h1{font-size:20px;font-weight:800;letter-spacing:.5px}
+  header .version{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.15)}
+  header .sub{font-size:12.5px;opacity:.8;width:100%;padding-left:62px;margin-top:-6px}
+  main{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+  #dropzone{border:2px dashed #9AA6BE;border-radius:12px;background:var(--card);padding:36px 20px;text-align:center;cursor:pointer;transition:.15s}
+  #dropzone:hover,#dropzone.drag{border-color:var(--navy);background:#EEF1F7}
+  #dropzone .big{font-size:17px;font-weight:800;color:var(--navy)}
+  #dropzone .hint{color:var(--muted);font-size:13px;margin-top:6px}
+  #fileInput{display:block;width:min(560px,100%);margin:14px auto 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;font-size:16px}
+  #fileInput::file-selector-button{border:0;border-radius:8px;background:var(--navy);color:#fff;padding:9px 14px;margin-right:10px;font-family:inherit;font-weight:700;cursor:pointer}
+  .mobile-tip{margin-top:10px;font-size:12.5px;color:var(--muted)}.mobile-tip strong{color:var(--navy)}
+  .privacy{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center}
+  .privacy b{color:var(--ok)}
+  .notice{margin-top:14px;background:var(--info-soft);border:1px solid #BDD0FA;color:#315C9B;border-radius:9px;padding:10px 14px;font-size:13px}
+  #summary{display:none;margin-top:22px}
+  .stamp-row{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:12px}
+  .stamp{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;position:relative;overflow:hidden}
+  .stamp::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--navy)}
+  .stamp.err::before{background:var(--red)} .stamp.ok::before{background:var(--ok)} .stamp.warn::before{background:var(--warn)}
+  .stamp .num{font-size:28px;font-weight:900;letter-spacing:.3px}.stamp.err .num{color:var(--red)}.stamp.ok .num{color:var(--ok)}.stamp.warn .num{color:var(--warn)}
+  .stamp .lbl{font-size:12.5px;color:var(--muted)}
+  #fileMeta{font-size:13px;color:var(--muted);margin:8px 2px 4px}
+  #batchList{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 2px 12px}
+  .bl-title{font-size:13px;color:var(--navy);font-weight:700}.chip{display:inline-flex;align-items:center;gap:6px;background:#EEF1F7;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-size:13px;color:var(--ink)}
+  .chip small{color:var(--muted)}.chip-x{border:none;background:#D8DEE9;color:#55617C;border-radius:50%;width:19px;height:19px;cursor:pointer;font-size:11px;line-height:1}.chip-x:hover{background:var(--red);color:#fff}
+  .toolbar{display:flex;gap:10px;align-items:center;margin:20px 0 12px;flex-wrap:wrap}
+  .toolbar input[type=text]{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;min-width:230px;font-family:inherit}
+  .toolbar select{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:#fff;cursor:pointer}
+  button.btn{padding:9px 18px;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;transition:.15s}
+  .btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:var(--navy-2)}.btn-export{background:var(--ok);color:#fff}.btn-export:hover{filter:brightness(1.08)}.btn-save{background:var(--red);color:#fff}.btn-save:hover{filter:brightness(1.08)}
+  .btn-danger{background:#fff;color:var(--red);border:1px solid var(--red)!important;padding:5px 12px!important;font-size:13px!important}.btn-danger:hover{background:var(--red-soft)}
+  .tabs{display:flex;gap:4px;border-bottom:2px solid var(--navy);margin-top:6px;flex-wrap:wrap}.tab{padding:9px 16px;background:#E6EAF1;border:none;cursor:pointer;border-radius:8px 8px 0 0;font-family:inherit;font-size:14px;font-weight:700;color:var(--muted)}.tab.active{background:var(--navy);color:#fff}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;padding:6px 0 2px;overflow:auto;max-height:620px}.panel.active{display:block}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}th{background:#EEF1F7;color:var(--navy);text-align:left;padding:9px 12px;border-bottom:2px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:1}td{padding:8px 12px;border-bottom:1px solid #EDF0F5;vertical-align:top}tr:hover td{background:#F7F9FC}
+  td.chk{text-align:center}td.chk input{width:19px;height:19px;cursor:pointer;accent-color:var(--ok)}tr.done td{background:var(--ok-soft)!important;color:#57705F}tr.done td .pill{opacity:.55}
+  .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--red-soft);color:var(--red);white-space:nowrap;margin:1px}.pill.warn{background:var(--warn-soft);color:var(--warn)}
+  .rate-high{color:var(--red);font-weight:900}.rate-mid{color:var(--warn);font-weight:700}.rate-low{color:var(--ok);font-weight:700}.empty{padding:34px;text-align:center;color:var(--muted)}
+  #msg{display:none;margin-top:14px;padding:12px 16px;border-radius:8px;font-size:14px}#msg.err{display:block;background:var(--red-soft);color:var(--red);border:1px solid #E8B4AE}#msg.warn{display:block;background:var(--warn-soft);color:var(--warn);border:1px solid #E9D5A8}
+  #msg.info{display:block;background:var(--info-soft);color:var(--info);border:1px solid #BDD0FA}#msg.ok{display:block;background:var(--ok-soft);color:var(--ok);border:1px solid #B7DEC9}
+  details.rules{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:10px}details.rules summary{padding:12px 18px;cursor:pointer;font-weight:700;color:var(--navy)}details.rules .body{padding:0 18px 16px;font-size:13.5px;color:var(--muted)}details.rules li{margin-left:20px;margin-bottom:4px}
+  .rule-health{margin-top:12px;padding:10px 12px;border-radius:8px;background:#F8F9FC;border:1px solid var(--line)}
+  .muted{color:var(--muted);font-size:12.5px}.strong{font-weight:800;color:var(--navy)}
+  @media(max-width:1050px){.stamp-row{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:640px){header h1{font-size:16px}.stamp-row{grid-template-columns:repeat(2,1fr)}.stamp .num{font-size:23px}.panel{max-height:none}.toolbar input[type=text]{min-width:100%;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">EMS</div>
+  <h1>救護紀錄自動審查系統</h1><span class="version">V3 手機離線版</span>
+  <div class="sub">規則式自動審查｜Excel 解析內建｜不需外網｜本機處理</div>
+</header>
+<main>
+  <div id="dropzone">
+    <div class="big">📱 手機可直接從「檔案」App 選擇 Excel / CSV</div>
+    <div class="hint">電腦也可拖曳檔案進來｜支援 .xlsx / .csv｜舊式 .xls 請先另存為 .xlsx｜同一案件跨批次重複時會自動略過</div>
+    <input type="file" id="fileInput" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+    <div class="mobile-tip"><strong>iPhone：</strong>點「選擇檔案」→「瀏覽」→ 選 .xlsx 或 .csv。選完後下方會立刻顯示「正在解析」。<br><strong>注意：</strong>若你是用 iPhone「檔案」App 的快速預覽開 HTML，JavaScript 可能被限制；請改用可執行網頁的瀏覽器環境開啟。</div>
+  </div>
+  <div class="privacy">🔒 <b>本機處理：</b>資料不會主動上傳網路；但審查結果會存在瀏覽器與您另存的 HTML / Excel 中，請依個資與資訊安全規範保管。</div>
+  <div class="notice">V3 判斷原則：<b>能判才判</b>。欄位不存在的規則會停用；年齡、接觸狀態等關鍵資料不足時，列入「無法判定」，不直接算錯誤。</div>
+  <div id="msg"></div>
+
+  <section id="summary">
+    <div id="fileMeta"></div><div id="batchList"></div>
+    <div class="stamp-row">
+      <div class="stamp"><div class="num" id="sumTotal">0</div><div class="lbl">有效案件數</div></div>
+      <div class="stamp err"><div class="num" id="sumErrCases">0</div><div class="lbl">異常案件數（不重複）</div></div>
+      <div class="stamp err"><div class="num" id="sumErrItems">0</div><div class="lbl">異常明細筆數</div></div>
+      <div class="stamp warn"><div class="num" id="sumUnknown">0</div><div class="lbl">無法判定案件數</div></div>
+      <div class="stamp ok"><div class="num" id="sumDone">0</div><div class="lbl">已確認修改</div></div>
+      <div class="stamp ok"><div class="num" id="sumRate">0%</div><div class="lbl">原始異常率</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="🔍 搜尋：序號、姓名、分隊、錯誤類別…">
+      <select id="doneFilter"><option value="all">顯示全部</option><option value="undone">只看未確認</option><option value="done">只看已確認</option></select>
+      <button class="btn btn-save" id="btnSave">💾 儲存／下載審核表</button>
+      <button class="btn btn-export" id="btnExport">⬇ 匯出審查報告（Excel）</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-panel="p1">異常案件明細</button>
+      <button class="tab" data-panel="p2">異常項目統計</button>
+      <button class="tab" data-panel="p3">人員參與異常率</button>
+      <button class="tab" data-panel="p4">分隊統計</button>
+      <button class="tab" data-panel="p5">無法判定</button>
+    </div>
+    <div class="panel active" id="p1"></div><div class="panel" id="p2"></div><div class="panel" id="p3"></div><div class="panel" id="p4"></div><div class="panel" id="p5"></div>
+  </section>
+
+  <details class="rules">
+    <summary>📋 審查規則與系統判斷原則（9 大類）</summary>
+    <div class="body">
+      <ul>
+        <li><b>OHCA未送醫：</b>加護處置缺漏、一般處置未填心律監視；拒絕/放棄急救豁免僅檢查與急救相關補述，不掃描整列任意欄位。</li>
+        <li><b>OHCA送醫：</b>心律監視、CPR欄位/時間、呼吸處置、LMA/ENDO尺寸、危急個案、TP之IV/IO。</li>
+        <li><b>病患資訊錯誤：</b>性別不明未說明、姓名/身分證/地址空白。</li>
+        <li><b>創傷處置：</b>創傷類主訴有處置需求但創傷處置空白，且補述無合理說明。</li>
+        <li><b>呼吸處置：</b>低血氧或異常呼吸速率未填呼吸處置；鼻管/面罩/NRM/正壓未填流量。</li>
+        <li><b>加護處置：</b>非OHCA、年滿14歲、收縮壓≦90而未填IV；年齡缺漏時列無法判定。</li>
+        <li><b>胸悶痛評估：</b>症狀開始時間/主動脈評估/濕囉音評估、TP心律臆斷、心律監視。</li>
+        <li><b>生命徵象：</b>有接觸、年滿14歲、SBP≧80時檢查第一筆脈搏是否註記對稱；接觸或年齡不明不硬判。</li>
+        <li><b>人型圖：</b>指定外傷/疼痛主訴需檢傷圖；燒燙傷需燒燙傷圖。</li>
+      </ul>
+      <div class="rule-health" id="ruleHealth">尚未匯入資料。</div>
+      <div class="muted" style="margin-top:8px">「人員參與異常率」表示該人員出現在異常案件的出勤名單中，不等同錯誤責任歸屬，不建議單獨用於績效或懲處。</div>
+    </div>
+  </details>
+</main>
+<script id="EMS_DATA" type="application/json">{"batches":[],"savedAt":0}</script>
+<script>
+const PRISTINE_HTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+const COL = {
+  序號:"序號", 日期:"日期", 大隊:"大隊", 分隊:"分隊",
+  抵達現場時間:"抵達時間", 抵達醫院時間:"抵達醫院時間", 接觸病患時間:"接觸病患時間", 未接觸原因:"未接觸原因",
+  傷病主訴群:"傷病主訴群", 創傷主訴群:"創傷導致的主訴群", 加護處置:"加護處置", 呼吸處置:"呼吸處置", 創傷處置:"創傷處置",
+  危急個案:"危急個案", 補述欄:"補述欄", 性別:"患者性別", 姓名:"患者姓名", 身分證:"患者身份證字號", 地址:"患者住址", 年齡:"患者年齡",
+  CPR時間:"CPR時間(分鐘)", 到院前心律:"到院前患者心律", AED電擊次數:"AED電擊次數", 氣道處置:"氣道處置", LMA尺寸:"LMA尺寸", ENDO尺寸:"ENDO尺寸",
+  血氧1:"血氧1", 血氧2:"血氧2", 呼吸1:"呼吸1", 脈搏1:"脈搏1", 血壓1:"血壓1", 血壓2:"血壓2",
+  鼻管流量:"氧氣鼻管流量(L/min)", 面罩流量:"氧氣面罩流量(L/min)", NRM流量:"NRM流量(L/min)", 正壓流量:"正壓給氧流量(L/min)",
+  症狀開始時間:"症狀開始時間", 主動脈評估:"主動脈剝離，測量脈搏壓差≧10mmHg", 濕囉音評估:"濕囉音或撕裂性胸痛或背痛", 心律臆斷:"心律臆斷", 人型圖:"檢傷圖",
+  一般處置:"一般處置", 燒燙傷圖:"燒燙傷圖", 是否CPR:"是否CPR", CPR時間分鐘:"時間（分鐘）"
+};
+const EMT_等級欄=["EMT1等級","EMT2等級","EMT3等級","EMT4等級"], EMT_姓名欄=["EMT1姓名","EMT2姓名","EMT3姓名","EMT4姓名"];
+const KW={
+  OHCA:["OHCA"], 創傷主訴:["穿刺傷","骨折","脫位","挫","擦傷","撕裂","切割傷","碎裂傷","斷肢","燒燙傷","燙傷"],
+  人型圖主訴:["血腫","肢體疼痛","骨折","脫位","挫","擦傷","撕裂","切割傷","穿刺傷","碎裂傷","斷肢"], 人型圖創傷主訴:["胸痛","胸悶","背部疼痛","腹部疼痛"],
+  燒燙傷:["燒燙傷","燙傷"], 胸悶痛:["胸痛","胸悶","心臟不適"], TP:["TP"], 拒測:["拒測","拒絕量測","拒絕測量","拒量"],
+  性別不明註記:["性別不明","無法辨識","不明原因"], 對稱:["對稱","不對稱","頸","股"], 氣道未執行:["未執行","無"], 心律監視:["心律監視"],
+  OHCA急救豁免:["拒絕急救","拒絕CPR","放棄急救","不施行心肺復甦","DNR"], 一般拒絕處置:["拒絕處置","拒絕治療","拒絕送醫","不願處置"],
+  胸痛心律豁免:["拒絕心律監視","拒絕監視","已到院","到院"]
+};
+const isBlank=v=>v===undefined||v===null||String(v).trim()===""||["nan","none","nat","-"].includes(String(v).trim().toLowerCase());
+const hasVal=v=>!isBlank(v); const contains=(v,kws)=>hasVal(v)&&kws.some(k=>String(v).includes(k));
+const num=v=>{if(isBlank(v))return null; const m=String(v).replace(/,/g,"").match(/-?\d+(\.\d+)?/); return m?parseFloat(m[0]):null};
+const g=(row,key)=>row[COL[key]]; const UNKNOWN=reason=>({unknown:true,reason});
+function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;")}
+function excelSafe(v){const s=String(v??""); return /^[=+\-@]/.test(s)?"'"+s:s}
+function fmtDate(v){
+  const pad=n=>String(n).padStart(2,"0");
+  if(v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`;
+  if(typeof v==="number"){
+    const utc=new Date(Math.round((v-25569)*86400*1000)); if(!isNaN(utc)) return `${utc.getUTCFullYear()}-${pad(utc.getUTCMonth()+1)}-${pad(utc.getUTCDate())}`;
+  }
+  return v??"";
+}
+function caseKeyFromRow(row,index){
+  const sn=String(g(row,"序號")??"").trim();
+  return [fmtDate(g(row,"日期")),String(g(row,"大隊")??"").trim(),String(g(row,"分隊")??"").trim(),sn||`ROW-${index+1}`].join("|");
+}
+function contactState(r){if(hasVal(g(r,"接觸病患時間")))return true;if(hasVal(g(r,"未接觸原因")))return false;return null}
+function buildRules(){
+  const R=[]; const add=(o)=>R.push(o);
+  const 是OHCA=r=>contains(g(r,"傷病主訴群"),KW.OHCA);
+  const base1=r=>hasVal(g(r,"抵達現場時間"))&&isBlank(g(r,"抵達醫院時間"))&&是OHCA(r);
+  const base2=r=>hasVal(g(r,"抵達醫院時間"))&&是OHCA(r);
+  const base3=r=>hasVal(g(r,"抵達醫院時間"));
+  const base6=r=>base3(r)&&contains(g(r,"傷病主訴群"),KW.胸悶痛);
+  const hasTP=r=>EMT_等級欄.some(c=>contains(r[c],KW.TP));
+
+  add({id:"OHCA_U_1",cat:"OHCA未送醫",desc:"加護處置未填寫，且補述欄無合理急救豁免說明",required:["抵達現場時間","抵達醫院時間","傷病主訴群","加護處置","補述欄"],test:r=>base1(r)&&isBlank(g(r,"加護處置"))&&!contains(g(r,"補述欄"),KW.OHCA急救豁免)});
+  add({id:"OHCA_U_2",cat:"OHCA未送醫",desc:"OHCA未送醫心律監視未填",required:["抵達現場時間","抵達醫院時間","傷病主訴群","一般處置"],test:r=>base1(r)&&!contains(g(r,"一般處置"),KW.心律監視)});
+
+  add({id:"OHCA_T_1",cat:"OHCA送醫",desc:"一般處置未填寫心律監視",required:["抵達醫院時間","傷病主訴群","一般處置"],test:r=>base2(r)&&!contains(g(r,"一般處置"),KW.心律監視)});
+  add({id:"OHCA_T_2",cat:"OHCA送醫",desc:"「是否CPR」欄位未填，且補述欄無說明",required:["抵達醫院時間","傷病主訴群","是否CPR","補述欄"],test:r=>base2(r)&&isBlank(g(r,"是否CPR"))&&isBlank(g(r,"補述欄"))});
+  add({id:"OHCA_T_3",cat:"OHCA送醫",desc:"「是否CPR」填有執行，未填寫時間（分鐘）",required:["抵達醫院時間","傷病主訴群","是否CPR","CPR時間分鐘"],test:r=>base2(r)&&hasVal(g(r,"是否CPR"))&&!contains(g(r,"是否CPR"),["否","無","未執行"])&&isBlank(g(r,"CPR時間分鐘"))});
+  add({id:"OHCA_T_4",cat:"OHCA送醫",desc:"OHCA送醫有氣道處置但呼吸處置未填",required:["抵達醫院時間","傷病主訴群","氣道處置","呼吸處置"],test:r=>base2(r)&&hasVal(g(r,"氣道處置"))&&!contains(g(r,"氣道處置"),KW.氣道未執行)&&isBlank(g(r,"呼吸處置"))});
+  add({id:"OHCA_T_5",cat:"OHCA送醫",desc:"氣道處置執行LMA，未填寫尺寸",required:["抵達醫院時間","傷病主訴群","氣道處置","LMA尺寸"],test:r=>base2(r)&&contains(g(r,"氣道處置"),["LMA"])&&isBlank(g(r,"LMA尺寸"))});
+  add({id:"OHCA_T_6",cat:"OHCA送醫",desc:"氣道處置執行ENDO，未填寫尺寸",required:["抵達醫院時間","傷病主訴群","氣道處置","ENDO尺寸"],test:r=>base2(r)&&contains(g(r,"氣道處置"),["ENDO","氣管內管"])&&isBlank(g(r,"ENDO尺寸"))});
+  add({id:"OHCA_T_7",cat:"OHCA送醫",desc:"出勤人員有TP，加護處置未填IV或IO",required:["抵達醫院時間","傷病主訴群","加護處置"],extraHeaders:EMT_等級欄,test:r=>base2(r)&&hasTP(r)&&!contains(g(r,"加護處置"),["IV","IO"])});
+  add({id:"OHCA_T_8",cat:"OHCA送醫",desc:"危急個案欄空白",required:["抵達醫院時間","傷病主訴群","危急個案"],test:r=>base2(r)&&isBlank(g(r,"危急個案"))});
+
+  add({id:"PI_1",cat:"病患資訊錯誤",desc:"性別填寫不明，補述欄未註記原因",required:["抵達醫院時間","性別","補述欄"],test:r=>base3(r)&&contains(g(r,"性別"),["不明"])&&!contains(g(r,"補述欄"),KW.性別不明註記)});
+  add({id:"PI_2",cat:"病患資訊錯誤",desc:"姓名欄空白",required:["抵達醫院時間","姓名"],test:r=>base3(r)&&isBlank(g(r,"姓名"))});
+  add({id:"PI_3",cat:"病患資訊錯誤",desc:"身分證字號空白",required:["抵達醫院時間","身分證"],test:r=>base3(r)&&isBlank(g(r,"身分證"))});
+  add({id:"PI_4",cat:"病患資訊錯誤",desc:"地址空白",required:["抵達醫院時間","地址"],test:r=>base3(r)&&isBlank(g(r,"地址"))});
+
+  add({id:"TR_1",cat:"創傷處置",desc:"創傷類主訴，創傷處置空白且補述欄無合理說明",required:["抵達醫院時間","傷病主訴群","創傷處置","補述欄"],test:r=>base3(r)&&contains(g(r,"傷病主訴群"),KW.創傷主訴)&&isBlank(g(r,"創傷處置"))&&!contains(g(r,"補述欄"),KW.一般拒絕處置)});
+
+  add({id:"RESP_1",cat:"呼吸處置",desc:"低血氧或異常呼吸速率，呼吸處置未填",required:["抵達醫院時間","血氧1","血氧2","呼吸1","年齡","呼吸處置"],test:r=>{
+    if(!base3(r))return false; const s1=num(g(r,"血氧1")),s2=num(g(r,"血氧2")),br=num(g(r,"呼吸1")),age=num(g(r,"年齡"));
+    const lowO2=s1!==null&&s2!==null&&s1<90&&s2<90; let abnBr=false;
+    if(br!==null&&(br>30||br<10)){if(age===null&&!lowO2)return UNKNOWN("呼吸速率異常，但年齡空白，無法判斷是否屬1歲以下排除條件"); if(age!==null&&age>=1)abnBr=true;}
+    return (lowO2||abnBr)&&isBlank(g(r,"呼吸處置"));
+  }});
+  [["鼻管","鼻管流量"],["面罩","面罩流量"],["NRM","NRM流量"],["正壓","正壓流量"]].forEach(([kw,fkey],i)=>add({id:`RESP_F_${i}`,cat:"呼吸處置",desc:`呼吸處置填寫${kw}，未填寫流量`,required:["抵達醫院時間","呼吸處置",fkey],test:r=>base3(r)&&contains(g(r,"呼吸處置"),[kw])&&isBlank(g(r,fkey))}));
+
+  add({id:"ALS_1",cat:"加護處置",desc:"收縮壓≦90，IV處置未填",required:["抵達醫院時間","傷病主訴群","年齡","血壓1","血壓2","加護處置"],test:r=>{
+    if(!base3(r)||是OHCA(r))return false; const check=v=>{if(contains(v,["橈"]))return false;const sbp=num(v);return sbp!==null&&sbp<=90};
+    const hypot=check(g(r,"血壓1"))||check(g(r,"血壓2")); if(!hypot)return false; const age=num(g(r,"年齡")); if(age===null)return UNKNOWN("收縮壓≦90，但年齡空白，無法判斷是否符合14歲以上條件"); if(age<14)return false;
+    return !contains(g(r,"加護處置"),["IV"]);
+  }});
+
+  add({id:"CP_1",cat:"胸悶痛評估",desc:"症狀開始時間／主動脈評估／濕囉音評估任一空白",required:["抵達醫院時間","傷病主訴群","症狀開始時間","主動脈評估","濕囉音評估"],test:r=>base6(r)&&(isBlank(g(r,"症狀開始時間"))||isBlank(g(r,"主動脈評估"))||isBlank(g(r,"濕囉音評估")))});
+  add({id:"CP_2",cat:"胸悶痛評估",desc:"出勤人員含TP，未進行心律臆斷",required:["抵達醫院時間","傷病主訴群","心律臆斷"],extraHeaders:EMT_等級欄,test:r=>base6(r)&&hasTP(r)&&isBlank(g(r,"心律臆斷"))});
+  add({id:"CP_3",cat:"胸悶痛評估",desc:"胸悶痛心律監視未填",required:["抵達醫院時間","傷病主訴群","一般處置","補述欄"],test:r=>base6(r)&&!contains(g(r,"一般處置"),KW.心律監視)&&!contains(g(r,"補述欄"),KW.胸痛心律豁免)});
+
+  add({id:"VS_1",cat:"生命徵象",desc:"現場脈搏對稱未填",required:["接觸病患時間","未接觸原因","年齡","補述欄","脈搏1","血壓1"],test:r=>{
+    const bp=g(r,"血壓1"),sbp=num(bp),達80=(sbp!==null&&sbp>=80)||contains(bp,["橈"]); if(!達80||!hasVal(g(r,"脈搏1"))||contains(g(r,"脈搏1"),KW.對稱))return false;
+    if(contains(g(r,"補述欄"),KW.拒測)||contains(g(r,"脈搏1"),KW.拒測))return false; const cs=contactState(r); if(cs===false)return false; if(cs===null)return UNKNOWN("接觸病患時間與未接觸原因皆空白，無法確認是否有接觸病患");
+    const age=num(g(r,"年齡")); if(age===null)return UNKNOWN("血壓與脈搏條件成立，但年齡空白，無法判斷是否年滿14歲"); if(age<14)return false; return true;
+  }});
+
+  add({id:"BODY_1",cat:"人型圖",desc:"檢傷圖未填",required:["接觸病患時間","未接觸原因","傷病主訴群","創傷主訴群","人型圖"],test:r=>{
+    const trigger=contains(g(r,"傷病主訴群"),KW.人型圖主訴)||contains(g(r,"創傷主訴群"),KW.人型圖創傷主訴); if(!trigger||!isBlank(g(r,"人型圖")))return false; const cs=contactState(r); if(cs===false)return false; if(cs===null)return UNKNOWN("符合人型圖主訴，但接觸病患狀態不明"); return true;
+  }});
+  add({id:"BODY_2",cat:"人型圖",desc:"燒燙傷圖未填",required:["接觸病患時間","未接觸原因","傷病主訴群","燒燙傷圖"],test:r=>{
+    if(!contains(g(r,"傷病主訴群"),KW.燒燙傷)||!isBlank(g(r,"燒燙傷圖")))return false; const cs=contactState(r); if(cs===false)return false; if(cs===null)return UNKNOWN("主訴含燒燙傷，但接觸病患狀態不明"); return true;
+  }});
+  return R;
+}
+
+let RESULT=null, STORE={batches:[]}, DIRTY=false, FILE_HANDLE=null; const STORE_KEY="EMS審查資料庫_v3"; const $=s=>document.querySelector(s);
+function makeId(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+"_"+Math.random().toString(36).slice(2,8)}
+function requiredHeaders(rule){return [...(rule.required||[]).map(k=>COL[k])]}
+function extractBatch(rows,fileName,headers){
+  const rules=buildRules(), headerSet=new Set(headers), disabledRules=rules.filter(rule=>requiredHeaders(rule).some(h=>!headerSet.has(h))).map(rule=>({id:rule.id,cat:rule.cat,desc:rule.desc,missing:requiredHeaders(rule).filter(h=>!headerSet.has(h))}));
+  const enabled=rules.filter(rule=>!disabledRules.some(d=>d.id===rule.id)), hits=[], unknowns=[], personSets={}, squadSets={}, caseKeys=[]; let runtimeErrors=[];
+  rows.forEach((row,index)=>{
+    const ck=caseKeyFromRow(row,index); caseKeys.push(ck); const crew=EMT_姓名欄.map(c=>row[c]).filter(hasVal).map(v=>String(v).trim());
+    if(isBlank(g(row,"序號"))) unknowns.push({caseKey:ck,序號:"",日期:fmtDate(g(row,"日期")),大隊:g(row,"大隊"),分隊:g(row,"分隊"),類別:"資料品質",規則:"案件唯一識別",原因:"序號空白：本批次可審查，但無法可靠進行跨檔重複案件辨識",出勤人員:crew.join("、")});
+    for(const rule of enabled){
+      try{const out=rule.test(row); if(out&&out.unknown){unknowns.push({caseKey:ck,序號:g(row,"序號"),日期:fmtDate(g(row,"日期")),大隊:g(row,"大隊"),分隊:g(row,"分隊"),類別:rule.cat,規則:rule.desc,原因:out.reason,出勤人員:crew.join("、")});} else if(out===true){hits.push({caseKey:ck,序號:g(row,"序號"),日期:fmtDate(g(row,"日期")),大隊:g(row,"大隊"),分隊:g(row,"分隊"),錯誤類別:rule.cat,錯誤說明:rule.desc,傷病主訴群:g(row,"傷病主訴群")??"",出勤人員:crew.join("、")});}}
+      catch(e){runtimeErrors.push({caseKey:ck,rule:rule.id,desc:rule.desc,error:String(e&&e.message||e)}); unknowns.push({caseKey:ck,序號:g(row,"序號"),日期:fmtDate(g(row,"日期")),大隊:g(row,"大隊"),分隊:g(row,"分隊"),類別:"系統",規則:rule.desc,原因:"規則執行失敗，系統未將此筆判為通過或錯誤",出勤人員:crew.join("、")});}
+    }
+    for(const c of EMT_姓名欄){const v=row[c];if(hasVal(v)){const name=String(v).trim();(personSets[name]=personSets[name]||new Set()).add(ck)}}
+    const sq=g(row,"分隊");if(hasVal(sq)){const key=String(sq).trim();(squadSets[key]=squadSets[key]||new Set()).add(ck)}
+  });
+  const personCases={},squadTotals={};Object.entries(personSets).forEach(([n,s])=>personCases[n]=s.size);Object.entries(squadSets).forEach(([n,s])=>squadTotals[n]=s.size);
+  return {id:makeId(),fileName,importTime:new Date().toLocaleString("zh-TW"),total:rows.length,hits,unknowns,personCases,squadTotals,caseKeys,disabledRules,runtimeErrors,doneMap:{}};
+}
+function aggregate(batches){
+  const details=[], allHits=[], allUnknowns=[];
+  for(const b of batches){
+    const caseMap=new Map(); for(const h of b.hits){allHits.push({...h,_bid:b.id}); const key=h.caseKey; if(!caseMap.has(key))caseMap.set(key,{序號:h.序號,日期:h.日期,大隊:h.大隊,分隊:h.分隊,傷病主訴群:h.傷病主訴群,出勤人員:h.出勤人員,cats:[],descs:[]}); const c=caseMap.get(key); if(!c.cats.includes(h.錯誤類別))c.cats.push(h.錯誤類別);c.descs.push(h.錯誤說明)}
+    for(const c of caseMap.values())details.push({來源檔案:b.fileName,_bid:b.id,_caseKey:[...caseMap.entries()].find(([k,v])=>v===c)[0],序號:c.序號,日期:c.日期,大隊:c.大隊,分隊:c.分隊,錯誤類別:c.cats.join("、"),錯誤數:c.descs.length,錯誤說明:c.descs.map((d,i)=>`${i+1}. ${d}`).join("；"),傷病主訴群:c.傷病主訴群,出勤人員:c.出勤人員,done:!!(b.doneMap&&b.doneMap[[...caseMap.entries()].find(([k,v])=>v===c)[0]])});
+    b.unknowns.forEach(u=>allUnknowns.push({...u,來源檔案:b.fileName,_bid:b.id}));
+  }
+  details.sort((a,b)=>String(a.日期).localeCompare(String(b.日期),"zh-Hant")||String(a.序號).localeCompare(String(b.序號),"zh-Hant",{numeric:true}));
+  const itemMap=new Map(),catCaseMap=new Map();for(const d of allHits){const k=d.錯誤類別+"｜"+d.錯誤說明;itemMap.set(k,(itemMap.get(k)||0)+1);if(!catCaseMap.has(d.錯誤類別))catCaseMap.set(d.錯誤類別,new Set());catCaseMap.get(d.錯誤類別).add(d.caseKey)}
+  const itemStats=[...itemMap.entries()].map(([k,n])=>{const p=k.indexOf("｜");return{錯誤類別:k.slice(0,p),錯誤說明:k.slice(p+1),件數:n}}).sort((a,b)=>a.錯誤類別.localeCompare(b.錯誤類別,"zh-Hant")||b.件數-a.件數);
+  const catStats=[...catCaseMap.entries()].map(([cat,s])=>({錯誤類別:cat,"錯誤案件數(不重複)":s.size})).sort((a,b)=>b["錯誤案件數(不重複)"]-a["錯誤案件數(不重複)"]);
+  const joined=new Map();for(const b of batches)for(const [name,n] of Object.entries(b.personCases||{}))joined.set(name,(joined.get(name)||0)+n);
+  const personErr=new Map();for(const d of allHits)for(const name of String(d.出勤人員).split("、")){if(!name)continue;if(!personErr.has(name))personErr.set(name,[]);personErr.get(name).push({sn:d.caseKey,cat:d.錯誤類別})}
+  const personStats=[...joined.entries()].map(([name,caseCount])=>{const errs=personErr.get(name)||[],errCases=new Set(errs.map(e=>e.sn)),catCnt={};errs.forEach(e=>catCnt[e.cat]=(catCnt[e.cat]||0)+1);const summary=Object.entries(catCnt).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${c}×${n}`).join("、"),rate=caseCount?errCases.size/caseCount*100:0;return{人員姓名:name,參與案件數:caseCount,異常案件數:errCases.size,異常率數:rate,"參與異常率":rate.toFixed(1)+"%","異常筆數(含重複類別)":errs.length,異常項目彙整:summary}}).sort((a,b)=>b.異常率數-a.異常率數||b.異常案件數-a.異常案件數);
+  const squadTotal=new Map(),squadErr=new Map();for(const b of batches)for(const [sq,n] of Object.entries(b.squadTotals||{}))squadTotal.set(sq,(squadTotal.get(sq)||0)+n);for(const d of allHits){const key=String(d.分隊??"").trim();if(!key)continue;if(!squadErr.has(key))squadErr.set(key,new Set());squadErr.get(key).add(d.caseKey)}
+  const squadStats=[...squadTotal.entries()].map(([sq,n])=>{const e=squadErr.get(sq)?.size||0;return{分隊:sq,案件數:n,異常案件數:e,異常率:(n?e/n*100:0).toFixed(1)+"%"}}).sort((a,b)=>b.異常案件數-a.異常案件數);
+  const total=batches.reduce((s,b)=>s+b.total,0), unknownCases=new Set(allUnknowns.map(u=>u.caseKey)).size;
+  return{details,itemStats,catStats,personStats,squadStats,unknowns:allUnknowns,total,errCases:details.length,totalHits:allHits.length,unknownCases};
+}
+function loadStore(){
+  let embedded={batches:[],savedAt:0};try{embedded=JSON.parse(document.getElementById("EMS_DATA").textContent)||embedded}catch(e){}
+  let local=null;try{local=JSON.parse(localStorage.getItem(STORE_KEY)||"null")}catch(e){}
+  if(local&&Array.isArray(local.batches)&&(local.savedAt||0)>(embedded.savedAt||0)){STORE=local;if(local.batches.length){DIRTY=true;setTimeout(()=>showMsg("ℹ 偵測到這台電腦有比檔案更新的紀錄，已自動載入。請按『儲存審核表』同步到檔案。","warn"),0)}} else if(Array.isArray(embedded.batches))STORE=embedded;
+}
+function saveStore(){DIRTY=true;STORE.savedAt=Date.now();try{localStorage.setItem(STORE_KEY,JSON.stringify(STORE));return true}catch(e){showMsg("⚠ 瀏覽器本機儲存失敗，可能已達容量上限；請立即使用『儲存審核表』備份。","err");return false}}
+function updateDoneCount(){const n=RESULT.details.filter(d=>d.done).length;$("#sumDone").textContent=n+" / "+RESULT.details.length}
+function buildAndRender(){RESULT=aggregate(STORE.batches);$("#sumTotal").textContent=RESULT.total;$("#sumErrCases").textContent=RESULT.errCases;$("#sumErrItems").textContent=RESULT.totalHits;$("#sumUnknown").textContent=RESULT.unknownCases;updateDoneCount();$("#sumRate").textContent=(RESULT.total?RESULT.errCases/RESULT.total*100:0).toFixed(1)+"%";renderBatchList();renderRuleHealth();$("#summary").style.display=STORE.batches.length?"block":"none";render($("#search")?$("#search").value:"")}
+function renderRuleHealth(){const el=$("#ruleHealth");if(!STORE.batches.length){el.textContent="尚未匯入資料。";return}const disabled=STORE.batches.reduce((s,b)=>s+(b.disabledRules?.length||0),0),runtime=STORE.batches.reduce((s,b)=>s+(b.runtimeErrors?.length||0),0);let html=`<span class="strong">規則健康狀態：</span> ${STORE.batches.length} 個批次｜停用規則紀錄 ${disabled} 筆｜執行錯誤 ${runtime} 筆`;if(disabled)html+=`<br><span class="muted">停用代表該批次缺少必要欄位，系統沒有把缺欄位誤算成病歷錯誤。</span>`;el.innerHTML=html}
+function renderBatchList(){const el=$("#batchList");if(!STORE.batches.length){el.innerHTML="";return}let h=`<span class="bl-title">📚 已匯入批次(${STORE.batches.length})：</span>`;for(const b of STORE.batches){const err=new Set(b.hits.map(x=>x.caseKey)).size;h+=`<span class="chip" title="匯入時間：${esc(b.importTime)}">${esc(b.fileName)}<small>(${b.total}案/${err}異常/${new Set((b.unknowns||[]).map(x=>x.caseKey)).size}待判)</small><button class="chip-x" data-bid="${esc(b.id)}" title="移除此批次">✕</button></span>`}h+=`<button class="btn btn-danger" id="btnClearAll">🗑 清除全部</button>`;el.innerHTML=h;
+  el.querySelectorAll(".chip-x").forEach(x=>x.addEventListener("click",e=>{const b=STORE.batches.find(b=>b.id===e.currentTarget.dataset.bid);if(b&&confirm(`確定移除批次「${b.fileName}」？`)){STORE.batches=STORE.batches.filter(x=>x.id!==b.id);saveStore();buildAndRender()}}));
+  $("#btnClearAll")?.addEventListener("click",()=>{if(confirm("確定清除全部審查紀錄？此動作無法復原。")){STORE={batches:[],savedAt:Date.now()};try{localStorage.removeItem(STORE_KEY)}catch(e){}DIRTY=true;buildAndRender();showMsg("已清除目前審查資料。請再按『儲存審核表』，才能同步清除內嵌於HTML的資料。","warn")}})
+}
+function renderDetailTable(el,rows){if(!rows.length){el.innerHTML=`<div class="empty">🎉 沒有符合的資料</div>`;return}const multi=STORE.batches.length>1,cols=(multi?["來源檔案"]:[]).concat(["序號","日期","大隊","分隊","錯誤類別","錯誤數","錯誤說明","傷病主訴群","出勤人員"]);let h="<table><thead><tr>";cols.forEach(c=>h+=`<th>${esc(c)}</th>`);h+="<th style='text-align:center'>修改確認</th></tr></thead><tbody>";for(const r of rows){const i=RESULT.details.indexOf(r);h+=`<tr class="${r.done?'done':''}" data-i="${i}">`;for(const c of cols){let v=r[c]??"";if(c==="錯誤類別")v=String(v).split("、").map(x=>`<span class="pill">${esc(x)}</span>`).join(" ");else if(c==="錯誤說明")v=String(v).split("；").map(esc).join("<br>");else v=esc(v);h+=`<td>${v}</td>`}h+=`<td class="chk"><input type="checkbox" data-i="${i}" ${r.done?"checked":""} title="修改完成請打勾"></td></tr>`}el.innerHTML=h+"</tbody></table>";el.querySelectorAll("input[type=checkbox]").forEach(cb=>cb.addEventListener("change",e=>{const d=RESULT.details[+e.target.dataset.i];d.done=e.target.checked;e.target.closest("tr").classList.toggle("done",d.done);const b=STORE.batches.find(b=>b.id===d._bid);if(b){b.doneMap=b.doneMap||{};if(d.done)b.doneMap[d._caseKey]=1;else delete b.doneMap[d._caseKey];saveStore()}updateDoneCount()}))}
+function renderTable(el,cols,rows){if(!rows.length){el.innerHTML=`<div class="empty">🎉 沒有符合的資料</div>`;return}let h="<table><thead><tr>";cols.forEach(c=>h+=`<th>${esc(c)}</th>`);h+="</tr></thead><tbody>";for(const r of rows){h+="<tr>";for(const c of cols){let raw=r[c]??"",v=esc(raw);if(c==="錯誤類別"||c==="類別")v=`<span class="pill${c==='類別'?' warn':''}">${esc(raw)}</span>`;if(c.includes("異常率")||c==="錯誤率"){const n=parseFloat(raw),cls=n>=50?"rate-high":n>=20?"rate-mid":"rate-low";v=`<span class="${cls}">${esc(raw)}</span>`}h+=`<td>${v}</td>`}h+="</tr>"}el.innerHTML=h+"</tbody></table>"}
+function render(filter=""){const f=filter.trim(),match=r=>!f||Object.values(r).some(v=>String(v??"").includes(f)),df=$("#doneFilter")?.value||"all",matchDone=r=>df==="all"||(df==="done"?r.done:!r.done),R=RESULT;renderDetailTable($("#p1"),R.details.filter(r=>match(r)&&matchDone(r)));const p2=$("#p2");p2.innerHTML="";const d1=document.createElement("div"),d2=document.createElement("div");p2.append(d1,d2);renderTable(d1,["錯誤類別","錯誤案件數(不重複)"],R.catStats.filter(match));d2.style.marginTop="18px";renderTable(d2,["錯誤類別","錯誤說明","件數"],R.itemStats.filter(match));renderTable($("#p3"),["人員姓名","參與案件數","異常案件數","參與異常率","異常筆數(含重複類別)","異常項目彙整"],R.personStats.filter(match));renderTable($("#p4"),["分隊","案件數","異常案件數","異常率"],R.squadStats.filter(match));renderTable($("#p5"),["來源檔案","序號","日期","大隊","分隊","類別","規則","原因","出勤人員"],R.unknowns.filter(match))}
+function showMsg(text,cls){const m=$("#msg");if(!text){m.className="";m.style.display="none";return}m.textContent=text;m.className=cls;m.style.display="block"}
+function decodeCSV(buf){try{return new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){}try{return new TextDecoder("big5").decode(buf)}catch(e){}return new TextDecoder("utf-8").decode(buf)}
+function normalizeRows(rows){return rows.map(r=>{const o={};for(const [k,v] of Object.entries(r))o[String(k).trim()]=v;return o})}
+
+/* ================= V3 內建 XLSX / CSV 解析器 =================
+ * 不依賴外部 CDN。XLSX 是 ZIP + XML；使用瀏覽器內建 DecompressionStream 解壓。
+ * 支援一般救護系統匯出的 .xlsx 與 .csv。舊式二進位 .xls 請先另存 .xlsx。
+ */
+function parseCSVNative(text){
+  text=String(text||"").replace(/^\uFEFF/,"");
+  const sample=(text.split(/\r?\n/,1)[0]||"");
+  const counts={",":(sample.match(/,/g)||[]).length,"\t":(sample.match(/\t/g)||[]).length,";":(sample.match(/;/g)||[]).length};
+  const delim=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+  const matrix=[];let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){
+        if(text[i+1]==='"'){cell+='"';i++;}else q=false;
+      }else cell+=ch;
+    }else{
+      if(ch==='"')q=true;
+      else if(ch===delim){row.push(cell);cell="";}
+      else if(ch==='\n'){row.push(cell);matrix.push(row);row=[];cell="";}
+      else if(ch==='\r'){}
+      else cell+=ch;
+    }
+  }
+  row.push(cell);if(row.some(v=>String(v).trim()!=="")||matrix.length===0)matrix.push(row);
+  while(matrix.length && !matrix[0].some(v=>String(v).trim()!==""))matrix.shift();
+  if(!matrix.length)return [];
+  const headers=matrix.shift().map(v=>String(v??"").trim());
+  const seen={};
+  const uniq=headers.map((h,i)=>{let k=h||`欄位${i+1}`;if(seen[k]===undefined){seen[k]=0;return k;}seen[k]++;return `${k}_${seen[k]}`;});
+  return matrix.filter(r=>r.some(v=>String(v??"").trim()!=="")).map(r=>{const o={};uniq.forEach((h,i)=>o[h]=r[i]===undefined?null:r[i]);return o;});
+}
+function u16(dv,o){return dv.getUint16(o,true)}
+function u32(dv,o){return dv.getUint32(o,true)}
+async function inflateRawBytes(bytes){
+  if(typeof DecompressionStream==='undefined')throw new Error('此瀏覽器缺少內建解壓功能（DecompressionStream），無法直接讀取 .xlsx。請改用最新版 Safari/Chrome，或匯出 CSV。');
+  let ds;
+  try{ds=new DecompressionStream('deflate-raw')}catch(e){throw new Error('此瀏覽器不支援 ZIP 解壓格式，請改用 CSV 匯入。');}
+  const stream=new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzipEntries(arrayBuffer){
+  const data=new Uint8Array(arrayBuffer),dv=new DataView(arrayBuffer);
+  let eocd=-1;const min=Math.max(0,data.length-22-65535);
+  for(let i=data.length-22;i>=min;i--){if(u32(dv,i)===0x06054b50){eocd=i;break;}}
+  if(eocd<0)throw new Error('找不到 XLSX ZIP 結構，檔案可能損壞或不是 .xlsx。');
+  const total=u16(dv,eocd+10),cdOffset=u32(dv,eocd+16);let p=cdOffset;
+  const dec=new TextDecoder('utf-8'),entries={};
+  for(let n=0;n<total;n++){
+    if(u32(dv,p)!==0x02014b50)throw new Error('XLSX ZIP 目錄結構異常。');
+    const method=u16(dv,p+10),csize=u32(dv,p+20),usize=u32(dv,p+24),fnl=u16(dv,p+28),exl=u16(dv,p+30),col=u16(dv,p+32),lo=u32(dv,p+42);
+    const name=dec.decode(data.slice(p+46,p+46+fnl));
+    if(u32(dv,lo)!==0x04034b50)throw new Error('XLSX ZIP 項目結構異常：'+name);
+    const lfn=u16(dv,lo+26),lex=u16(dv,lo+28),start=lo+30+lfn+lex,comp=data.slice(start,start+csize);
+    let raw;if(method===0)raw=comp;else if(method===8)raw=await inflateRawBytes(comp);else throw new Error(`不支援的 XLSX 壓縮方式 (${method})：${name}`);
+    entries[name]=raw;
+    p+=46+fnl+exl+col;
+  }
+  return entries;
+}
+function normalizeZipPath(base,target){
+  if(target.startsWith('/'))return target.replace(/^\/+/, '');
+  const parts=(base+'/'+target).split('/'),out=[];
+  for(const x of parts){if(!x||x==='.')continue;if(x==='..')out.pop();else out.push(x);}return out.join('/');
+}
+function parseXml(str,label){
+  const doc=new DOMParser().parseFromString(str,'application/xml');
+  const pe=doc.getElementsByTagName('parsererror');if(pe.length)throw new Error(`${label||'XML'} 解析失敗`);return doc;
+}
+function textNodes(el){return Array.from(el.getElementsByTagName('t')).map(x=>x.textContent||'').join('')}
+function colIndexFromRef(ref){const m=String(ref||'').match(/^([A-Z]+)/i);if(!m)return null;let n=0;for(const ch of m[1].toUpperCase())n=n*26+(ch.charCodeAt(0)-64);return n-1;}
+async function parseXlsxNative(arrayBuffer){
+  const entries=await unzipEntries(arrayBuffer),dec=new TextDecoder('utf-8');
+  const get=name=>entries[name]?dec.decode(entries[name]):null;
+  const wbText=get('xl/workbook.xml');if(!wbText)throw new Error('XLSX 缺少 xl/workbook.xml。');
+  const wb=parseXml(wbText,'workbook.xml'),sheet=wb.getElementsByTagName('sheet')[0];if(!sheet)throw new Error('XLSX 找不到工作表。');
+  const sheetName=sheet.getAttribute('name')||'Sheet1',rid=sheet.getAttribute('r:id')||sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+  let sheetPath='xl/worksheets/sheet1.xml';
+  const relText=get('xl/_rels/workbook.xml.rels');
+  if(relText&&rid){const rel=parseXml(relText,'workbook rels');const rs=Array.from(rel.getElementsByTagName('Relationship'));const r=rs.find(x=>x.getAttribute('Id')===rid);if(r)sheetPath=normalizeZipPath('xl',r.getAttribute('Target')||'worksheets/sheet1.xml');}
+  const sheetText=get(sheetPath);if(!sheetText)throw new Error('XLSX 找不到第一個工作表內容：'+sheetPath);
+  let shared=[];const ssText=get('xl/sharedStrings.xml');if(ssText){const ss=parseXml(ssText,'sharedStrings.xml');shared=Array.from(ss.getElementsByTagName('si')).map(si=>textNodes(si));}
+  const sx=parseXml(sheetText,'worksheet.xml'),rows=[];
+  for(const r of Array.from(sx.getElementsByTagName('row'))){
+    const arr=[];let seq=0;
+    for(const c of Array.from(r.getElementsByTagName('c'))){
+      let ci=colIndexFromRef(c.getAttribute('r'));if(ci===null)ci=seq;seq=ci+1;
+      const type=c.getAttribute('t')||'',vEl=c.getElementsByTagName('v')[0];let v=null;
+      if(type==='inlineStr')v=textNodes(c);
+      else if(type==='s'){const idx=vEl?parseInt(vEl.textContent||'-1',10):-1;v=(idx>=0&&idx<shared.length)?shared[idx]:'';}
+      else if(type==='b')v=vEl?(vEl.textContent==='1'):null;
+      else if(type==='str'||type==='e')v=vEl?(vEl.textContent||''):'';
+      else if(vEl){const raw=vEl.textContent||'';v=/^-?\d+(?:\.\d+)?$/.test(raw)?Number(raw):raw;}
+      arr[ci]=v;
+    }
+    rows.push(arr);
+  }
+  while(rows.length && !rows[0].some(v=>v!==null&&v!==undefined&&String(v).trim()!==''))rows.shift();
+  if(!rows.length)return {rows:[],sheetName};
+  const headers=rows.shift().map((v,i)=>String(v??'').trim()||`欄位${i+1}`),seen={};
+  const uniq=headers.map(k=>{if(seen[k]===undefined){seen[k]=0;return k;}seen[k]++;return `${k}_${seen[k]}`;});
+  const out=rows.filter(r=>r.some(v=>v!==null&&v!==undefined&&String(v).trim()!=='')).map(r=>{const o={};uniq.forEach((h,i)=>o[h]=r[i]===undefined?null:r[i]);return o;});
+  return {rows:out,sheetName};
+}
+async function readInputFile(file,arrayBuffer){
+  if(/\.csv$/i.test(file.name))return {rows:parseCSVNative(decodeCSV(new Uint8Array(arrayBuffer))),sheetName:'CSV'};
+  if(/\.xlsx$/i.test(file.name))return await parseXlsxNative(arrayBuffer);
+  if(/\.xls$/i.test(file.name))throw new Error('手機離線版不支援舊式 .xls。請在 Excel / Numbers 將檔案另存為 .xlsx，或匯出 CSV 後再匯入。');
+  throw new Error('不支援此檔案格式，請選擇 .xlsx 或 .csv。');
+}
+
+function handleFile(file){
+  showMsg(`⏳ 已選擇「${file.name}」，正在讀取檔案…`,`info`);
+  document.getElementById('msg').scrollIntoView({behavior:'smooth',block:'center'});
+  const reader=new FileReader();
+  reader.onerror=()=>showMsg('⚠ 無法讀取檔案。請確認檔案仍存在於 iPhone「檔案」App，或重新下載後再選一次。','err');
+  reader.onload=async e=>{
+    try{
+      showMsg(`⏳ 「${file.name}」已讀取，正在解析 Excel / CSV…`,`info`);
+      const parsed=await readInputFile(file,e.target.result);
+      let rows=normalizeRows(parsed.rows||[]),sheetName=parsed.sheetName||'Sheet1';
+      if(!rows.length){showMsg('⚠ 檔案有開啟，但第一個工作表沒有可讀取的資料列。','warn');return;}
+      showMsg(`⏳ 已讀到 ${rows.length} 筆資料，正在套用審查規則…`,`info`);
+      const headers=Object.keys(rows[0]);
+      const dupIdx=STORE.batches.findIndex(b=>b.fileName===file.name),old=dupIdx>=0?STORE.batches[dupIdx]:null,compareBatches=STORE.batches.filter((_,i)=>i!==dupIdx),existingKeys=new Set(compareBatches.flatMap(b=>b.caseKeys||[]));
+      const batch=extractBatch(rows,file.name,headers,existingKeys);
+      if(old)batch.doneMap=old.doneMap||{};
+      if(dupIdx>=0)STORE.batches[dupIdx]=batch;else STORE.batches.push(batch);
+      saveStore();
+      const disabled=(batch.disabledRules||[]).length,unknownCase=new Set((batch.unknowns||[]).map(x=>x.caseKey)).size;
+      const msgParts=[`匯入 ${batch.total} 件有效案件`,`發現 ${new Set(batch.hits.map(x=>x.caseKey)).size} 件異常`];
+      if(batch.duplicateCross)msgParts.push(`略過跨批次重複 ${batch.duplicateCross} 件`);
+      if(batch.duplicateSame)msgParts.push(`略過檔內重複 ${batch.duplicateSame} 件`);
+      if(disabled)msgParts.push(`停用 ${disabled} 條缺欄位規則`);
+      if(unknownCase)msgParts.push(`${unknownCase} 件需人工判定`);
+      showMsg('✅ '+msgParts.join('；')+'。',disabled||unknownCase?'warn':'ok');
+      $('#fileMeta').textContent=`最近匯入：${file.name}｜工作表：${sheetName}｜原始資料列：${rows.length}｜審查時間：${new Date().toLocaleString('zh-TW')}`;
+      $('#search').value='';buildAndRender();$('#summary').scrollIntoView({behavior:'smooth'});
+    }catch(err){
+      console.error(err);
+      showMsg('⚠ 讀取失敗：'+(err&&err.message?err.message:String(err)),'err');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function buildSelfHTML(){STORE.savedAt=Date.now();const json=JSON.stringify(STORE).replace(/<\//g,"<\\/");return PRISTINE_HTML.replace(/(<script id="EMS_DATA"[^>]*>)[\s\S]*?(<\/script>)/,(m,p1,p2)=>p1+json+p2)}
+async function saveToFile(){const html=buildSelfHTML(),fname=location.pathname.split("/").pop()||"救護紀錄自動審查系統_V3_手機離線版.html",decoded=decodeURIComponent(fname).endsWith(".html")?decodeURIComponent(fname):"救護紀錄自動審查系統_V3_手機離線版.html";if(window.showSaveFilePicker){try{if(!FILE_HANDLE)FILE_HANDLE=await window.showSaveFilePicker({suggestedName:decoded,types:[{description:"HTML 檔",accept:{"text/html":[".html"]}}]});const w=await FILE_HANDLE.createWritable();await w.write(html);await w.close();DIRTY=false;try{localStorage.setItem(STORE_KEY,JSON.stringify(STORE))}catch(e){}showMsg("✅ 已儲存最新審查資料。第一次儲存請確認您選的是要持續共用的HTML檔案。","ok");return}catch(err){if(err?.name==="AbortError")return}}
+  const blob=new Blob([html],{type:"text/html"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=decoded;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);DIRTY=false;try{localStorage.setItem(STORE_KEY,JSON.stringify(STORE))}catch(e){}showMsg(`✅ 已下載更新後的「${decoded}」。請以此檔案取代舊版。`,"ok")}
+function xmlEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+function excelXmlSheet(name,rows,cols){
+  const clean=String(name).replace(/[\\\/?*\[\]:]/g,'_').slice(0,31)||'Sheet';
+  let x=`<Worksheet ss:Name="${xmlEsc(clean)}"><Table>`;
+  x+='<Row>'+cols.map(c=>`<Cell><Data ss:Type="String">${xmlEsc(c)}</Data></Cell>`).join('')+'</Row>';
+  for(const r of rows){x+='<Row>';for(const c of cols){let v=excelSafe(r[c]);const isNum=typeof v==='number'&&Number.isFinite(v);x+=`<Cell><Data ss:Type="${isNum?'Number':'String'}">${xmlEsc(v)}</Data></Cell>`;}x+='</Row>';}return x+'</Table></Worksheet>';
+}
+function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function exportReport(){
+  if(!RESULT)return;
+  const detailRows=RESULT.details.map(d=>({...d,錯誤說明:String(d.錯誤說明).split('；').join('\n'),確認狀態:d.done?'✔已確認修改':'未確認'}));
+  const sheets=[
+    ['異常案件明細',detailRows,['來源檔案','序號','日期','大隊','分隊','錯誤類別','錯誤數','錯誤說明','傷病主訴群','出勤人員','確認狀態']],
+    ['異常類別統計',RESULT.catStats,['錯誤類別','錯誤案件數(不重複)']],
+    ['異常項目統計',RESULT.itemStats,['錯誤類別','錯誤說明','件數']],
+    ['人員參與異常率',RESULT.personStats,['人員姓名','參與案件數','異常案件數','參與異常率','異常筆數(含重複類別)','異常項目彙整']],
+    ['分隊統計',RESULT.squadStats,['分隊','案件數','異常案件數','異常率']],
+    ['無法判定',RESULT.unknowns,['來源檔案','序號','日期','大隊','分隊','類別','規則','原因','出勤人員']]
+  ];
+  let xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">';
+  for(const [n,r,c] of sheets)xml+=excelXmlSheet(n,r,c);xml+='</Workbook>';
+  const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  downloadBlob(new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'}),`救護紀錄審查結果_V3_${today}.xml`);
+  showMsg('✅ 審查報告已匯出為 Excel 可開啟的 XML 活頁簿。','ok');
+}
+const dz=$("#dropzone"),fi=$("#fileInput");
+// 手機優先使用原生可見的 file input，避免 iOS / App 內建瀏覽器阻擋程式觸發的 click()
+dz.addEventListener("click",e=>{
+  if(e.target===fi) return;
+  if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) fi.click();
+});
+fi.addEventListener("change",e=>{if(e.target.files&&e.target.files[0])handleFile(e.target.files[0]);fi.value=""});
+["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("drag")}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag")}));
+dz.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)handleFile(f)});
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));t.classList.add("active");document.getElementById(t.dataset.panel).classList.add("active")}));
+$("#search").addEventListener("input",e=>render(e.target.value));$("#doneFilter").addEventListener("change",()=>render($("#search").value));$("#btnExport").addEventListener("click",exportReport);$("#btnSave").addEventListener("click",saveToFile);window.addEventListener("beforeunload",e=>{if(DIRTY&&STORE.batches.length){e.preventDefault();e.returnValue="尚未儲存最新變動。"}});
+loadStore();if(STORE.batches.length){$("#fileMeta").textContent=`已自動還原先前保存的 ${STORE.batches.length} 個批次審查紀錄`;buildAndRender()}
+</script>
+</body>
+</html>
